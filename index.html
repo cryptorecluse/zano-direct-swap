@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zano Direct Swap — Serverless P2P Ionic Swap Desk</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #121827;
+      --surface-2: #182034;
+      --border: #25314d;
+      --text: #e5ecf6;
+      --muted: #8b9bb8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top center, #14203b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .wallet-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-family: var(--mono);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: var(--amber); }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--accent); }
+
+    .btn-success {
+      background: var(--green);
+      color: #052e1f;
+    }
+    .btn-success:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+    .banner {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .banner.warn { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.4); color: #fde68a; }
+    .banner.error { background: var(--red-bg); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .banner.ok { background: var(--green-bg); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 11px;
+      border-radius: 8px;
+    }
+    .tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 15px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.93rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { font-family: var(--mono); font-size: 0.82rem; resize: vertical; }
+    .mono { font-family: var(--mono); }
+
+    .hidden { display: none !important; }
+
+    .swap-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .swap-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .swap-amount {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+    .asset-id-line {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .badge.verified { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge.unverified { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.45); }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 6px 0;
+      border-top: 1px solid rgba(37, 49, 77, 0.5);
+    }
+
+    .dev-panel {
+      margin-top: 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .dev-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--muted);
+      user-select: none;
+    }
+    .dev-log {
+      margin: 0;
+      padding: 14px 16px;
+      background: #070a12;
+      color: #a5b4fc;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      max-height: 280px;
+      overflow: auto;
+      border-top: 1px solid var(--border);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    footer {
+      margin-top: 24px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Zano Direct Swap</h1>
+        <p>Serverless P2P Ionic Swap Desk — 100% client-side, zero keys, zero orderbooks</p>
+      </div>
+      <div class="wallet-bar">
+        <div class="pill" id="walletPill">
+          <span class="dot" id="walletDot"></span>
+          <span id="walletStatus">Not connected</span>
+        </div>
+        <button class="btn-primary btn-sm" id="connectBtn">Connect Companion</button>
+      </div>
+    </header>
+
+    <div id="globalNotice" class="banner hidden"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="create">1. Create Swap Offer</button>
+      <button class="tab" data-tab="accept">2. Inspect &amp; Accept</button>
+    </div>
+
+    <!-- TAB 1: CREATE SWAP -->
+    <section id="tab-create" class="card">
+      <div class="grid-2">
+        <div class="field">
+          <label><span>You Send (Asset)</span><span id="sendBadge"></span></label>
+          <select id="sendAssetSelect"></select>
+          <input id="sendCustomAsset" class="mono hidden" style="margin-top:8px" placeholder="64-char Asset ID (hex)" />
+        </div>
+        <div class="field">
+          <label><span>Amount You Send</span></label>
+          <input id="sendAmount" type="text" inputmode="decimal" placeholder="e.g. 1.5" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label><span>You Receive (Asset)</span><span id="recvBadge"></span></label>
+          <select id="recvAssetSelect"></select>
+          <input id="recvCustomAsset" class="mono hidden" style="margin-top:8px" placeholder="64-char Asset ID (hex)" />
+        </div>
+        <div class="field">
+          <label><span>Amount You Receive</span></label>
+          <input id="recvAmount" type="text" inputmode="decimal" placeholder="e.g. 10.0" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label><span>Counterparty Zano Address</span></label>
+          <input id="destAddress" class="mono" type="text" placeholder="Zx... or iZ..." />
+        </div>
+        <div class="field">
+          <label><span>Offer Expiration</span></label>
+          <select id="expHours">
+            <option value="1">1 hour</option>
+            <option value="6">6 hours</option>
+            <option value="24" selected>24 hours</option>
+            <option value="72">3 days</option>
+            <option value="168">7 days</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="createSwapBtn">Create Ionic Swap Proposal</button>
+        <button class="btn-secondary" id="swapSidesBtn" type="button">Flip Assets</button>
+      </div>
+
+      <div id="createResult" class="hidden" style="margin-top:18px">
+        <div class="field">
+          <label>
+            <span>Encrypted Swap Proposal (hex_raw_proposal)</span>
+            <span style="color:var(--green)">Ready to share</span>
+          </label>
+          <textarea id="proposalOutput" rows="4" readonly></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn-primary btn-sm" id="copyHexBtn" type="button">Copy Proposal Hex</button>
+          <button class="btn-secondary btn-sm" id="copyLinkBtn" type="button">Copy Private Link (#hash)</button>
+          <button class="btn-secondary btn-sm" id="testInAcceptBtn" type="button">Open in Inspect Tab</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INSPECT & ACCEPT -->
+    <section id="tab-accept" class="card hidden">
+      <div class="field">
+        <label>
+          <span>Paste Swap Proposal Hex</span>
+          <button class="btn-secondary btn-sm" id="loadDemoBtn" type="button" style="padding:3px 9px;font-size:0.76rem">Load Demo Preview</button>
+        </label>
+        <textarea id="proposalInput" rows="4" placeholder="Paste hex_raw_proposal from your counterparty..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="inspectBtn">Inspect Proposal</button>
+        <button class="btn-secondary" id="clearInspectBtn" type="button">Clear</button>
+      </div>
+
+      <div id="inspectResult" class="hidden" style="margin-top:20px">
+        <div id="inspectWarning" class="banner error hidden"></div>
+
+        <div class="grid-2">
+          <div class="swap-box" id="boxAcceptReceive"></div>
+          <div class="swap-box" id="boxAcceptSend"></div>
+        </div>
+
+        <div id="proposalMeta" style="margin-top:10px"></div>
+
+        <div class="actions" style="margin-top:16px">
+          <button class="btn-success" id="acceptSwapBtn">Accept &amp; Sign in Zano Companion</button>
+        </div>
+        <div id="acceptTxResult" class="banner ok hidden" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- DEV MODE LOG -->
+    <div class="dev-panel">
+      <div class="dev-header" id="devToggle">
+        <span>Dev Mode — window.zano JSON-RPC Log (<span id="logCount">0</span>)</span>
+        <span id="devArrow">Show</span>
+      </div>
+      <pre class="dev-log hidden" id="devLog">No requests yet.</pre>
+    </div>
+
+    <footer>
+      Whitelist source: api.zano.org/assets_whitelist.json &amp; Zano Companion • Private keys never leave your wallet.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const ZANO_ASSET = {
+        asset_id: "d6329b5b1f7c0805b5c345f4957554002a2f557845f64d7645dae0e051a6498a",
+        ticker: "ZANO",
+        full_name: "Zano (Native)",
+        decimal_point: 12
+      };
+
+      const state = {
+        connected: false,
+        walletAddress: "",
+        walletAlias: "",
+        whitelist: new Map([[ZANO_ASSET.asset_id, ZANO_ASSET]]),
+        recvDefaultApplied: false,
+        isDemoProposal: false,
+        logs: []
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function escapeHtml(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function shortAddr(addr) {
+        if (!addr || addr.length <= 16) return addr || "";
+        return addr.slice(0, 8) + "..." + addr.slice(-6);
+      }
+
+      function formatAtomic(amount, decimals = 12) {
+        const str = String(amount ?? "0").trim();
+        if (!/^\d+$/.test(str)) return str;
+        const d = Number(decimals) || 0;
+        if (d === 0) return str;
+        const padded = str.padStart(d + 1, "0");
+        const intPart = padded.slice(0, -d);
+        const fracPart = padded.slice(-d).replace(/0+$/, "");
+        return fracPart ? `${intPart}.${fracPart}` : intPart;
+      }
+
+      function setNotice(type, text) {
+        const el = $("globalNotice");
+        if (!text) {
+          el.className = "banner hidden";
+          el.textContent = "";
+          return;
+        }
+        el.className = `banner ${type}`;
+        el.textContent = text;
+      }
+
+      function addLog(label, payload) {
+        const ts = new Date().toLocaleTimeString();
+        const entry = `[${ts}] ${label}\n${typeof payload === "string" ? payload : JSON.stringify(payload, null, 2)}`;
+        state.logs.unshift(entry);
+        if (state.logs.length > 40) state.logs.pop();
+        $("logCount").textContent = String(state.logs.length);
+        $("devLog").textContent = state.logs.join("\n\n");
+      }
+
+      async function zanoRequest(method, params = {}, timeout = 30000) {
+        if (!window.zano || typeof window.zano.request !== "function") {
+          throw new Error("window.zano not found. Open this page via http://localhost or HTTPS with Zano Companion enabled.");
+        }
+        addLog(`-> REQUEST ${method}`, params);
+        try {
+          const res = await window.zano.request(method, params, timeout);
+          addLog(`<- RESPONSE ${method}`, res);
+          if (res && res.error) {
+            throw new Error(typeof res.error === "string" ? res.error : JSON.stringify(res.error));
+          }
+          if (res?.data?.error) {
+            const rpcErr = res.data.error;
+            throw new Error(typeof rpcErr === "string" ? rpcErr : (rpcErr.message || JSON.stringify(rpcErr)));
+          }
+          return res;
+        } catch (err) {
+          addLog(`!! ERROR ${method}`, err?.message || String(err));
+          throw err;
+        }
+      }
+
+      function mergeWhitelist(raw) {
+        const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.assets) ? raw.assets : []);
+        for (const a of list) {
+          if (a && a.asset_id) {
+            state.whitelist.set(a.asset_id, {
+              asset_id: a.asset_id,
+              ticker: a.ticker || "UNKNOWN",
+              full_name: a.full_name || a.ticker || "Unknown Asset",
+              decimal_point: Number.isFinite(Number(a.decimal_point)) ? Number(a.decimal_point) : 12
+            });
+          }
+        }
+        populateAssetSelects();
+      }
+
+      async function loadPublicWhitelist() {
+        try {
+          const resp = await fetch("https://api.zano.org/assets_whitelist.json");
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const json = await resp.json();
+          mergeWhitelist(json);
+          addLog("WHITELIST (api.zano.org)", { loaded: state.whitelist.size });
+        } catch (err) {
+          addLog("WHITELIST (api.zano.org fallback)", err.message);
+        }
+      }
+
+      function populateAssetSelects() {
+        const selects = [$("sendAssetSelect"), $("recvAssetSelect")];
+        const prevValues = selects.map((s) => s.value);
+        const assets = Array.from(state.whitelist.values());
+        const fusdAsset = assets.find((a) => a.ticker.toUpperCase() === "FUSD");
+
+        selects.forEach((sel, idx) => {
+          sel.innerHTML = "";
+          for (const a of assets) {
+            const opt = document.createElement("option");
+            opt.value = a.asset_id;
+            opt.textContent = `${a.ticker} — ${a.full_name}`;
+            sel.appendChild(opt);
+          }
+          const customOpt = document.createElement("option");
+          customOpt.value = "__CUSTOM__";
+          customOpt.textContent = "Custom Asset ID (Unverified)...";
+          sel.appendChild(customOpt);
+
+          if (idx === 1 && !state.recvDefaultApplied && fusdAsset) {
+            sel.value = fusdAsset.asset_id;
+            state.recvDefaultApplied = true;
+          } else if (prevValues[idx] && Array.from(sel.options).some((o) => o.value === prevValues[idx])) {
+            sel.value = prevValues[idx];
+          } else if (idx === 1 && assets.length > 1) {
+            sel.value = assets[1].asset_id;
+          }
+        });
+        updateCustomInputs();
+      }
+
+      function updateCustomInputs() {
+        const pairs = [
+          ["sendAssetSelect", "sendCustomAsset", "sendBadge"],
+          ["recvAssetSelect", "recvCustomAsset", "recvBadge"]
+        ];
+        for (const [selId, inpId, badgeId] of pairs) {
+          const isCustom = $(selId).value === "__CUSTOM__";
+          $(inpId).classList.toggle("hidden", !isCustom);
+          $(badgeId).innerHTML = isCustom
+            ? '<span class="badge unverified">CUSTOM</span>'
+            : '<span class="badge verified">VERIFIED</span>';
+        }
+      }
+
+      function getSelectedAssetId(selId, inpId) {
+        const val = $(selId).value;
+        return val === "__CUSTOM__" ? $(inpId).value.trim() : val;
+      }
+
+      async function connectWallet() {
+        setNotice("", "");
+        if (!window.zano) {
+          setNotice("warn", "Zano Companion not detected. On Firefox MV3, make sure site permissions are enabled in about:addons -> Permissions, and open this page over http://localhost or https:// (not file://).");
+          return;
+        }
+        $("connectBtn").disabled = true;
+        try {
+          let res;
+          try {
+            res = await zanoRequest("GET_WALLET_DATA", {}, 15000);
+          } catch (firstErr) {
+            await zanoRequest("REQUEST_ACCESS", {}, 30000);
+            res = await zanoRequest("GET_WALLET_DATA", {}, 15000);
+          }
+          const data = res?.data || res || {};
+          state.connected = true;
+          state.walletAddress = data.address || "";
+          state.walletAlias = data.alias || "";
+
+          $("walletDot").className = "dot ok";
+          $("walletStatus").textContent = state.walletAlias
+            ? `@${state.walletAlias} (${shortAddr(state.walletAddress)})`
+            : (shortAddr(state.walletAddress) || "Connected");
+          $("connectBtn").textContent = "Reconnect";
+
+          try {
+            const wl = await zanoRequest("GET_WHITELIST", {}, 10000);
+            mergeWhitelist(wl?.data || wl);
+          } catch {}
+        } catch (err) {
+          $("walletDot").className = "dot warn";
+          setNotice("error", `Wallet connection failed: ${err.message}`);
+        } finally {
+          $("connectBtn").disabled = false;
+        }
+      }
+
+      async function createSwap() {
+        setNotice("", "");
+        const currentAssetID = getSelectedAssetId("sendAssetSelect", "sendCustomAsset");
+        const destinationAssetID = getSelectedAssetId("recvAssetSelect", "recvCustomAsset");
+        const currentAssetAmount = $("sendAmount").value.trim().replace(",", ".");
+        const destinationAssetAmount = $("recvAmount").value.trim().replace(",", ".");
+        const destinationAddress = $("destAddress").value.trim();
+        const hours = Number($("expHours").value) || 24;
+
+        if (!currentAssetID || !destinationAssetID) {
+          return setNotice("error", "Please select or enter both Asset IDs.");
+        }
+        if (currentAssetID === destinationAssetID) {
+          return setNotice("error", "Send asset and Receive asset must be different.");
+        }
+        if (!/^\d+(\.\d+)?$/.test(currentAssetAmount) || Number(currentAssetAmount) <= 0) {
+          return setNotice("error", "Enter a valid positive Send amount.");
+        }
+        if (!/^\d+(\.\d+)?$/.test(destinationAssetAmount) || Number(destinationAssetAmount) <= 0) {
+          return setNotice("error", "Enter a valid positive Receive amount.");
+        }
+        if (destinationAddress.length < 20) {
+          return setNotice("error", "Enter a valid counterparty Zano address.");
+        }
+
+        const expirationTimestamp = Math.floor(Date.now() / 1000) + hours * 3600;
+
+        $("createSwapBtn").disabled = true;
+        $("createSwapBtn").textContent = "Waiting for Companion approval...";
+        try {
+          const res = await zanoRequest("IONIC_SWAP", {
+            destinationAddress,
+            destinationAssetID,
+            destinationAssetAmount,
+            currentAssetID,
+            currentAssetAmount,
+            expirationTimestamp
+          }, 120000);
+
+          const hex =
+            res?.data?.result?.hex_raw_proposal ||
+            res?.result?.hex_raw_proposal ||
+            res?.data?.hex_raw_proposal ||
+            res?.hex_raw_proposal ||
+            "";
+
+          if (!hex) {
+            setNotice("warn", "Request finished, but hex_raw_proposal was not in the expected field. Check Dev Mode log below.");
+            return;
+          }
+
+          $("proposalOutput").value = hex;
+          $("createResult").classList.remove("hidden");
+          setNotice("ok", "Swap proposal generated. Share the hex or private #hash link with your counterparty.");
+        } catch (err) {
+          setNotice("error", `Failed to create swap: ${err.message}`);
+        } finally {
+          $("createSwapBtn").disabled = false;
+          $("createSwapBtn").textContent = "Create Ionic Swap Proposal";
+        }
+      }
+
+      function renderAssetCard(el, directionLabel, leg) {
+        const assetId = leg?.asset_id || "";
+        const info = state.whitelist.get(assetId);
+        const verified = Boolean(info);
+        const ticker = info ? info.ticker : "UNVERIFIED";
+        const name = info ? info.full_name : "Unknown / Custom Confidential Asset";
+        const amountDisplay = info
+          ? `${formatAtomic(leg?.amount, info.decimal_point)} ${ticker}`
+          : `${String(leg?.amount ?? "?")} (raw atomic units)`;
+
+        el.innerHTML = `
+          <div class="swap-box-header">
+            <span>${escapeHtml(directionLabel)}</span>
+            <span class="badge ${verified ? "verified" : "unverified"}">${verified ? "VERIFIED" : "UNVERIFIED"}</span>
+          </div>
+          <div class="swap-amount">${escapeHtml(amountDisplay)}</div>
+          <div style="font-size:0.84rem;color:var(--muted);margin-bottom:6px">${escapeHtml(name)}</div>
+          <div class="asset-id-line">Asset ID: ${escapeHtml(assetId)}</div>
+        `;
+        return verified;
+      }
+
+      function renderProposalInfo(proposal, isDemo = false) {
+        state.isDemoProposal = isDemo;
+        const toFinalizer = proposal?.to_finalizer?.[0];
+        const toInitiator = proposal?.to_initiator?.[0];
+
+        if (!toFinalizer || !toInitiator) {
+          throw new Error("Proposal payload is missing to_finalizer or to_initiator fields.");
+        }
+
+        const recvOk = renderAssetCard($("boxAcceptReceive"), "YOU RECEIVE", toFinalizer);
+        const sendOk = renderAssetCard($("boxAcceptSend"), "YOU SEND", toInitiator);
+
+        const warnings = [];
+        if (isDemo) {
+          warnings.push("DEMO PREVIEW: Sample data showing how asset verification works. Use a real counterparty proposal with Zano Companion to inspect live swaps.");
+        }
+        if (!recvOk || !sendOk) {
+          warnings.push("WARNING: At least one asset is NOT in the official Zano whitelist. Anyone can create a fake token with a ticker like 'fUSD'. Verify the full 64-character Asset ID before signing!");
+        }
+
+        const exp = Number(proposal?.expiration_time || 0);
+        const now = Math.floor(Date.now() / 1000);
+        const isExpired = exp > 0 && exp < now;
+        if (isExpired) {
+          warnings.push("EXPIRED: This proposal's expiration timestamp has already passed.");
+        }
+
+        const warnEl = $("inspectWarning");
+        if (warnings.length) {
+          warnEl.className = `banner ${(!recvOk || !sendOk || isExpired) ? "error" : "warn"}`;
+          warnEl.textContent = warnings.join(" ");
+        } else {
+          warnEl.className = "banner hidden";
+        }
+
+        const fee = proposal?.fee_paid_by_a != null
+          ? `${formatAtomic(proposal.fee_paid_by_a, 12)} ZANO`
+          : "N/A";
+        const expRow = exp > 0
+          ? `<div class="meta-row"><span>Expiration</span><span>${escapeHtml(new Date(exp * 1000).toLocaleString() + (isExpired ? " (Expired)" : ""))}</span></div>`
+          : "";
+
+        $("proposalMeta").innerHTML = `
+          <div class="meta-row"><span>Fee paid by initiator</span><span class="mono">${escapeHtml(fee)}</span></div>
+          ${expRow}
+        `;
+
+        $("acceptSwapBtn").disabled = isDemo || isExpired;
+        $("acceptTxResult").classList.add("hidden");
+        $("inspectResult").classList.remove("hidden");
+      }
+
+      async function inspectProposal() {
+        setNotice("", "");
+        const hex = $("proposalInput").value.trim();
+        if (hex.length < 16) {
+          return setNotice("error", "Paste a valid hex_raw_proposal string first.");
+        }
+        $("inspectBtn").disabled = true;
+        try {
+          const res = await zanoRequest("GET_IONIC_SWAP_PROPOSAL_INFO", { hex_raw_proposal: hex }, 20000);
+          const proposal =
+            res?.data?.result?.proposal ||
+            res?.result?.proposal ||
+            res?.data?.proposal ||
+            res?.proposal;
+
+          if (!proposal) {
+            setNotice("warn", "Could not locate proposal object in response. Open Dev Mode log below to inspect exact structure.");
+            return;
+          }
+          renderProposalInfo(proposal, false);
+        } catch (err) {
+          const msg = String(err?.message || err);
+          if (msg.includes("WRONG_ARGUMENT")) {
+            setNotice("warn", "Wallet rejected proposal inspection (WRONG_ARGUMENT). Note that proposals addressed to your own wallet or malformed hex cannot be inspected as a counterparty offer.");
+          } else {
+            setNotice("error", `Failed to inspect proposal: ${msg}`);
+          }
+        } finally {
+          $("inspectBtn").disabled = false;
+        }
+      }
+
+      async function acceptSwap() {
+        if (state.isDemoProposal) return;
+        setNotice("", "");
+        const hex = $("proposalInput").value.trim();
+        if (!hex) return;
+
+        $("acceptSwapBtn").disabled = true;
+        $("acceptSwapBtn").textContent = "Waiting for Companion approval...";
+        try {
+          const res = await zanoRequest("IONIC_SWAP_ACCEPT", { hex_raw_proposal: hex }, 120000);
+          const txId =
+            res?.data?.result?.tx_id ||
+            res?.result?.tx_id ||
+            res?.data?.tx_id ||
+            res?.tx_id ||
+            "";
+          $("acceptTxResult").textContent = txId
+            ? `Swap accepted and broadcast! TX ID: ${txId}`
+            : "Swap accepted! Check your Zano Companion / Desktop transaction history.";
+          $("acceptTxResult").classList.remove("hidden");
+        } catch (err) {
+          setNotice("error", `Failed to accept swap: ${err.message}`);
+        } finally {
+          $("acceptSwapBtn").disabled = false;
+          $("acceptSwapBtn").textContent = "Accept & Sign in Zano Companion";
+        }
+      }
+
+      function switchTab(name) {
+        document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+        $("tab-create").classList.toggle("hidden", name !== "create");
+        $("tab-accept").classList.toggle("hidden", name !== "accept");
+      }
+
+      function checkHashProposal() {
+        const m = location.hash.match(/proposal=([0-9a-fA-F]+)/);
+        if (m && m[1]) {
+          switchTab("accept");
+          $("proposalInput").value = m[1];
+          setNotice("ok", "Proposal loaded from private #hash link. Click 'Inspect Proposal' to verify assets.");
+        }
+      }
+
+      document.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      $("sendAssetSelect").addEventListener("change", updateCustomInputs);
+      $("recvAssetSelect").addEventListener("change", updateCustomInputs);
+      $("connectBtn").addEventListener("click", connectWallet);
+      $("createSwapBtn").addEventListener("click", createSwap);
+      $("inspectBtn").addEventListener("click", inspectProposal);
+      $("acceptSwapBtn").addEventListener("click", acceptSwap);
+
+      $("swapSidesBtn").addEventListener("click", () => {
+        const sSel = $("sendAssetSelect").value;
+        const sCust = $("sendCustomAsset").value;
+        const sAmt = $("sendAmount").value;
+        $("sendAssetSelect").value = $("recvAssetSelect").value;
+        $("sendCustomAsset").value = $("recvCustomAsset").value;
+        $("sendAmount").value = $("recvAmount").value;
+        $("recvAssetSelect").value = sSel;
+        $("recvCustomAsset").value = sCust;
+        $("recvAmount").value = sAmt;
+        updateCustomInputs();
+      });
+
+      $("copyHexBtn").addEventListener("click", async () => {
+        await navigator.clipboard.writeText($("proposalOutput").value);
+        $("copyHexBtn").textContent = "Copied!";
+        setTimeout(() => ($("copyHexBtn").textContent = "Copy Proposal Hex"), 1500);
+      });
+
+      $("copyLinkBtn").addEventListener("click", async () => {
+        const url = `${location.origin}${location.pathname}#proposal=${$("proposalOutput").value.trim()}`;
+        await navigator.clipboard.writeText(url);
+        $("copyLinkBtn").textContent = "Link Copied!";
+        setTimeout(() => ($("copyLinkBtn").textContent = "Copy Private Link (#hash)"), 1500);
+      });
+
+      $("testInAcceptBtn").addEventListener("click", () => {
+        $("proposalInput").value = $("proposalOutput").value;
+        switchTab("accept");
+      });
+
+      $("clearInspectBtn").addEventListener("click", () => {
+        $("proposalInput").value = "";
+        $("inspectResult").classList.add("hidden");
+        setNotice("", "");
+      });
+
+      $("loadDemoBtn").addEventListener("click", () => {
+        $("proposalInput").value = "demo_preview_proposal_hex_not_for_mainnet";
+        renderProposalInfo({
+          to_finalizer: [{ asset_id: ZANO_ASSET.asset_id, amount: "2500000000000" }],
+          to_initiator: [{ asset_id: "000000000000000000000000000000000000000000000000000000000000dead", amount: "100000000" }],
+          fee_paid_by_a: "10000000000",
+          expiration_time: Math.floor(Date.now() / 1000) + 86400
+        }, true);
+      });
+
+      $("devToggle").addEventListener("click", () => {
+        const hidden = $("devLog").classList.toggle("hidden");
+        $("devArrow").textContent = hidden ? "Show" : "Hide";
+      });
+
+      populateAssetSelects();
+      loadPublicWhitelist();
+      checkHashProposal();
+      window.addEventListener("hashchange", checkHashProposal);
+
+      setTimeout(() => {
+        if (window.zano) {
+          $("walletDot").className = "dot warn";
+          $("walletStatus").textContent = "Companion ready";
+        }
+      }, 400);
+    })();
+  </script>
+</body>
+</html>
